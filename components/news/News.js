@@ -19,7 +19,6 @@ import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 import { database } from "../../firebase/firebase";
 import "./News.css";
-import LoadingScreen from "@/context/loading/LoadingScreen";
 
 const News = ({
   isAllArticlesPage,
@@ -34,10 +33,13 @@ const News = ({
   const [lastVisible, setLastVisible] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(totalPagesCount || 1);
-  const [fetchedPages, setFetchedPages] = useState(new Set());
+  const [fetchedPages, setFetchedPages] = useState(
+    () => new Set(initialNewsArticles?.length ? [1] : [])
+  );
   const [fetchError, setFetchError] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [loadedImageIds, setLoadedImageIds] = useState(new Set());
 
   const articlesPerPage = 6;
 
@@ -73,7 +75,6 @@ const News = ({
 
         const lastVisibleDoc =
           newsSnapshot.docs[newsSnapshot.docs.length - 1] || null;
-        setLastVisible(lastVisibleDoc);
 
         setLastVisible((prevMap) => ({
           ...prevMap,
@@ -132,6 +133,22 @@ const News = ({
       unsubscribe();
     };
   }, [currentPage, fetchArticles]);
+
+  // Once a page lands, silently prefetch the next one in the background
+  // so paging forward feels instant instead of waiting on a fresh fetch.
+  useEffect(() => {
+    if (fetchedPages.size === 0) return;
+
+    const highestFetchedPage = Array.from(fetchedPages).reduce(
+      (max, page) => Math.max(max, page),
+      0
+    );
+    const nextPage = highestFetchedPage + 1;
+
+    if (nextPage <= totalPages && !fetchedPages.has(nextPage)) {
+      fetchArticles(nextPage);
+    }
+  }, [fetchedPages, totalPages, fetchArticles]);
 
   const handleNextPage = () => {
     setCurrentPage((prevPage) => prevPage + 1);
@@ -214,7 +231,15 @@ const News = ({
     const startIndex = (currentPage - 1) * articlesPerPage;
     const endIndex = Math.min(startIndex + articlesPerPage, totalArticles);
     const currentArticles = newsArticles.slice(startIndex, endIndex);
-  
+    // Only reflects whether THIS page's data has landed — background
+    // prefetching of other pages must not flicker the one being viewed.
+    const showSkeleton = !fetchedPages.has(currentPage);
+
+    const markImageLoaded = (articleId) =>
+      setLoadedImageIds((prev) =>
+        prev.has(articleId) ? prev : new Set(prev).add(articleId)
+      );
+
     return (
     <>
           <div className="page-header">
@@ -233,9 +258,14 @@ const News = ({
           <div className="flex-contents">
           
               <div className="page-contents">
-              {isLoading && <LoadingScreen />}
               {fetchError && <p className="fetch-error">{fetchError}</p>}
-              {!isLoading &&
+              {showSkeleton &&
+                Array.from({ length: articlesPerPage }).map((_, i) => (
+                  <div key={`skeleton-${i}`} className="news-row">
+                    <div className="content-card content-card-skeleton" />
+                  </div>
+                ))}
+              {!showSkeleton &&
                 currentArticles.map((article, rowIndex) => (
                   <div key={rowIndex} className="news-row">
                     <Link
@@ -251,10 +281,19 @@ const News = ({
                         className={`content-card ${
                           centeredStates[article.id] ? "centered" : ""
                         } `}
-                        style={{
-                          backgroundImage: `url(${article ? article.image : ""})`,
-                        }}
                       >
+                        {article.image && (
+                          <img
+                            src={article.image}
+                            alt=""
+                            loading="lazy"
+                            className={`content-card-image ${
+                              loadedImageIds.has(article.id) ? "loaded" : ""
+                            }`}
+                            onLoad={() => markImageLoaded(article.id)}
+                            onError={() => markImageLoaded(article.id)}
+                          />
+                        )}
                         <div className="card-manager">
                           {user && isAllArticlesPage && (
                             <button

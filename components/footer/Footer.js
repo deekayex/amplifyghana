@@ -1,9 +1,20 @@
-import React from "react";
+"use client";
+import React, { useState } from "react";
 import "./Footer.css";
 import Link from "next/link";
 import Image from "next/image";
+import Modal from "../Modal";
+import SubmissionsPolicyContent from "../policy/SubmissionsPolicyContent";
 
 const Footer = () => {
+  const [isPolicyOpen, setIsPolicyOpen] = useState(false);
+
+  const openPolicyModal = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setIsPolicyOpen(true);
+  };
+
   return (
     <div className="footer">
       <div>
@@ -73,10 +84,20 @@ const Footer = () => {
           </li>
         </div>
         {/* <div><p>Social logos are obtained from freepiks</p></div> */}
+        <p className="footer-policy-link">
+          <Link href="/submissions/policy" onClick={openPolicyModal}>
+            Submissions Terms &amp; Privacy Policy
+          </Link>
+        </p>
       <p className="copyright">
   © {new Date().getFullYear()} Amplify Ghana. All rights reserved.
 </p>
       </div>
+      <Modal isOpen={isPolicyOpen} onClose={() => setIsPolicyOpen(false)}>
+        <div className="policy-content">
+          <SubmissionsPolicyContent />
+        </div>
+      </Modal>
     </div>
   );
 };

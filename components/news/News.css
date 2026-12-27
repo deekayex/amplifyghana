@@ -50,6 +50,7 @@
 .card-manager{
   display: flex;
   justify-content: space-around;
+  position: relative;
  }
 
 .content-card {
@@ -59,12 +60,56 @@
   min-width: 40px;
   height: 20vw;
   position: relative;
+  overflow: hidden;
   padding-top: 10px; ;
   background-size: cover;
   border-top-right-radius: 30px;
   border-top-left-radius: 30px;
   background-color: rgba(222, 184, 135, 0.2);
   transition: 0.5s ease-in-out;
+}
+
+.content-card-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.4s ease-in-out;
+}
+
+.content-card-image.loaded {
+  opacity: 1;
+}
+
+.content-card:hover .content-card-image {
+  object-position: center center;
+  transition: opacity 0.4s ease-in-out, object-position 1s ease-in-out;
+}
+
+.content-card.centered .content-card-image {
+  object-position: center center;
+}
+
+.content-card.centered:hover .content-card-image {
+  object-position: 10px bottom;
+  transition: opacity 0.4s ease-in-out, object-position 0.5s ease-in-out;
+}
+
+.content-card-skeleton {
+  animation: content-card-skeleton-pulse 1s linear infinite alternate;
+}
+
+@keyframes content-card-skeleton-pulse {
+  0% {
+    background-color: hsla(33, 78%, 91%, 0.185);
+  }
+
+  100% {
+    background-color: rgba(250, 235, 215, 0.35);
+  }
 }
 
 .centered{

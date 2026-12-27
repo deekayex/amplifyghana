@@ -47,6 +47,26 @@
   opacity: 1;
 }
 
+.footer-policy-link{
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 1vh;
+  margin-bottom: 0;
+}
+
+.footer-policy-link a{
+  color: white;
+  font-size: inherit;
+  font-weight: 400;
+  font-family: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.footer-policy-link a:hover{
+  color: #ff7300;
+}
+
 .copyright{
   padding-top: 20px;
   padding-bottom: 20px;

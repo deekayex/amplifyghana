@@ -4,14 +4,24 @@ import { Formik, Form, Field, ErrorMessage } from 'formik';
 import { database } from '../../firebase/firebase';
 import { collection, addDoc } from '@firebase/firestore';
 import Link from 'next/link';
+import Modal from '../Modal';
+import SubmissionsPolicyContent from '../policy/SubmissionsPolicyContent';
 
 const BasicForm = ({ onSubmit }) => {
   const [submittedMessage, setSubmittedMessage] = useState('');
+  const [isPolicyOpen, setIsPolicyOpen] = useState(false);
+
+  const openPolicyModal = (e) => {
+    // Let modifier/middle clicks fall through to a real navigation (new tab, etc.)
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setIsPolicyOpen(true);
+  };
 
   return (
     <div>
       <Formik
-        initialValues={{ name: '', email: '', phone: '', message: '' }}
+        initialValues={{ name: '', email: '', phone: '', message: '', agreedToPolicy: false }}
         validate={(values) => {
           const errors = {};
           if (!values.email && !values.phone) {
@@ -24,6 +34,10 @@ const BasicForm = ({ onSubmit }) => {
           if (values.phone && !/^\+?[0-9\s\-()]{7,20}$/.test(values.phone)) {
     errors.phone = 'Invalid phone number';
   }
+
+          if (!values.agreedToPolicy) {
+            errors.agreedToPolicy = 'You must agree to the Submissions Terms & Privacy Policy';
+          }
           return errors;
         }}
         onSubmit={(values, { setSubmitting }) => {
@@ -71,6 +85,16 @@ const BasicForm = ({ onSubmit }) => {
               placeholder="What do you need? (Let us know the details of your request and we will reach out to you ASAP)"
               className="message-box"
             />
+
+            <label className="consent-checkbox-label">
+              <Field type="checkbox" name="agreedToPolicy" className="consent-checkbox" />
+              I have read and agree to the{" "}
+              <Link href="/submissions/policy" onClick={openPolicyModal}>
+                Submissions Terms &amp; Privacy Policy
+              </Link>
+            </label>
+            <ErrorMessage name="agreedToPolicy" component="div" className="error-message consent-error" />
+
             <button type="submit" disabled={isSubmitting} className="form-submit">
               Submit
             </button>
@@ -85,6 +109,11 @@ const BasicForm = ({ onSubmit }) => {
           <Link href="/t2nrkxgof25hi3as46h5mgen5cjd7hdnxxogi943hg1hm9j1sdft68eskyiwfe0siz96cuiu7yn7dfn9c7stz01hvi">Sign In</Link>
         </div>
       )}
+      <Modal isOpen={isPolicyOpen} onClose={() => setIsPolicyOpen(false)}>
+        <div className="policy-content">
+          <SubmissionsPolicyContent />
+        </div>
+      </Modal>
     </div>
   );
 };

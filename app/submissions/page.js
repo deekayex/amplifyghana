@@ -1,13 +1,24 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
+import Link from "next/link";
 import BasicForm from "../../components/forms/Form";
 import "./Submissions.css";
 import ScrollToTopOnMount from "../../components/ScrollToTop";
+import Modal from "../../components/Modal";
+import SubmissionsPolicyContent from "../../components/policy/SubmissionsPolicyContent";
 // import { Helmet } from "react-helmet";
 
 function Submissions() {
+  const [isPolicyOpen, setIsPolicyOpen] = useState(false);
+
   const handleSubmit = async () => {
     // Form submission logic here
+  };
+
+  const openPolicyModal = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setIsPolicyOpen(true);
   };
 
   return (
@@ -31,7 +42,18 @@ function Submissions() {
         <div className="form-container">
           <BasicForm onSubmit={handleSubmit} />
         </div>
+        <p className="submissions-policy-note">
+          By submitting, you agree to our{" "}
+          <Link href="/submissions/policy" onClick={openPolicyModal}>
+            Submissions Terms &amp; Privacy Policy
+          </Link>
+        </p>
       </div>
+      <Modal isOpen={isPolicyOpen} onClose={() => setIsPolicyOpen(false)}>
+        <div className="policy-content">
+          <SubmissionsPolicyContent />
+        </div>
+      </Modal>
     </section>
   );
 }

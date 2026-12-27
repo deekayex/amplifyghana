@@ -1,0 +1,70 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Must beat the navbar's z-index: 100000 (components/navbar.css) so the
+     modal isn't visually and interactively hidden under it. */
+  z-index: 100001;
+  padding: 20px;
+}
+
+.modal-content {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(6px);
+  color: #1a1a1a;
+  border-radius: 16px;
+  max-width: 760px;
+  width: 100%;
+  height: 50vh;
+  overflow-y: auto;
+  padding: 2.5rem 2.5rem 2rem;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.modal-close {
+  position: sticky;
+  top: -2.5rem;
+  float: right;
+  background: none;
+  border: none;
+  font-size: 3rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #1a1a1a;
+  padding: 0;
+}
+
+.modal-close:hover {
+  color: #ff7300;
+}
+
+/* The shared policy typography is written for a full page layout;
+   neutralize its page-level width/margin when it's reused inside a modal. */
+.modal-content .policy-content {
+  width: 100%;
+  margin: 0;
+}
+
+.modal-content a,
+.modal-content .policy-content a {
+  text-decoration: none;
+}
+
+.modal-content .policy-content h2 {
+  border-bottom: none;
+}
+
+@media screen and (max-width: 600px) {
+  .modal-content {
+    padding: 1.5rem 1.25rem 1.5rem;
+    height: 60vh;
+  }
+
+  .modal-close {
+    top: -1.5rem;
+  }
+}
