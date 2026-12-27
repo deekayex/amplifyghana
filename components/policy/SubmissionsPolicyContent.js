@@ -123,13 +123,6 @@ function SubmissionsPolicyContent() {
         correct, or request deletion of your data.
       </p>
 
-      <h3>Cookies &amp; analytics</h3>
-      <p>
-        Our site may use cookies and similar technologies for analytics and, where
-        applicable, advertising. Visitors from the UK or EU will be shown a cookie consent
-        banner to manage their preferences.
-      </p>
-
       <h2>Contact us</h2>
       <p>
         For questions about this policy, to report a copyright concern, or to request

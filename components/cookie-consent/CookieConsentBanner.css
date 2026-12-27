@@ -1,0 +1,67 @@
+.cookie-consent-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 150000;
+  background: black;
+  border-top: 1px solid #ff7300;
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cookie-consent-text {
+  color: white;
+  font-family: "Montserrat", sans-serif;
+  font-size: 14px;
+  margin: 0;
+  max-width: 640px;
+}
+
+.cookie-consent-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.cookie-consent-decline,
+.cookie-consent-accept {
+  font-family: "Montserrat", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 18px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.cookie-consent-decline {
+  background: transparent;
+  color: white;
+  border: 1px solid white;
+}
+
+.cookie-consent-accept {
+  background: #ff7300;
+  color: black;
+  border: 1px solid #ff7300;
+}
+
+.cookie-consent-decline:hover,
+.cookie-consent-accept:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  .cookie-consent-banner {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .cookie-consent-actions {
+    justify-content: center;
+  }
+}

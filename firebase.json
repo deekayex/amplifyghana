@@ -39,6 +39,12 @@
       ]
     }
   ],
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "functions": [
     {
       "source": "functions/functions-prod",
@@ -47,6 +53,10 @@
     {
       "source": "functions/functions-staging",
       "codebase": "staging"
+    },
+    {
+      "source": "functions/functions-admin",
+      "codebase": "admin"
     }
   ],
   "frameworks": {

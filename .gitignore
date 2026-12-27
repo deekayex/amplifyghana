@@ -37,6 +37,7 @@ functions/.next/
 
 # local env files
 .env*.local
+functions/functions-admin/.env
 
 # vercel
 .vercel

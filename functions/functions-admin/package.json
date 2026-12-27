@@ -1,0 +1,21 @@
+{
+  "name": "functions-admin",
+  "description": "Admin-only Cloud Functions for Firebase (analytics reporting etc.) — kept separate from the Next.js SSR function codebases so it is never touched by framework auto-deploys.",
+  "scripts": {
+    "serve": "firebase emulators:start --only functions:admin",
+    "shell": "firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions:admin",
+    "logs": "firebase functions:log"
+  },
+  "engines": {
+    "node": "22"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "@google-analytics/data": "^4.9.0",
+    "firebase-admin": "^12.1.0",
+    "firebase-functions": "^5.0.0"
+  },
+  "private": true
+}

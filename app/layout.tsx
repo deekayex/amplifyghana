@@ -4,6 +4,8 @@ import "./globals.css";
 // import { SpeedInsights } from "@vercel/speed-insights/react";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer/Footer";
+import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
+import CookieConsentBanner from "@/components/cookie-consent/CookieConsentBanner";
 
 import { Metadata } from "next";
 
@@ -53,8 +55,10 @@ export default function RootLayout({ children }) {
         <Navbar />
         <main className="site-main">{children}</main>
         <Footer />
+        <GoogleAnalytics />
+        <CookieConsentBanner />
       </body>
-     
+
       {/* <Analytics />
       <SpeedInsights /> */}
     </html>

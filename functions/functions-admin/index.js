@@ -1,0 +1,131 @@
+const { onRequest } = require("firebase-functions/v2/https");
+const admin = require("firebase-admin");
+const { BetaAnalyticsDataClient } = require("@google-analytics/data");
+
+admin.initializeApp();
+
+const analyticsDataClient = new BetaAnalyticsDataClient();
+
+// GA4 property ID (the numeric id from GA4 Admin > Property Settings), not the
+// Measurement ID (G-XXXXXXXXXX). Set via `firebase functions:config` or a
+// functions/functions-admin/.env file as GA4_PROPERTY_ID=123456789.
+const GA4_PROPERTY_ID = process.env.GA4_PROPERTY_ID;
+
+const ALLOWED_ORIGINS = new Set([
+  "https://amplify-gh-admin.web.app",
+  "http://localhost:3000",
+]);
+
+const RANGE_START_DATE = {
+  daily: "today",
+  weekly: "7daysAgo",
+  monthly: "30daysAgo",
+  yearly: "365daysAgo",
+  alltime: "2015-01-01",
+};
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.set("Access-Control-Allow-Origin", origin);
+  }
+  res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+}
+
+async function verifyAdmin(req) {
+  const authHeader = req.headers.authorization || "";
+  const match = authHeader.match(/^Bearer (.+)$/);
+  if (!match) return null;
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(match[1]);
+    return decoded.admin === true ? decoded : null;
+  } catch (error) {
+    console.error("Failed to verify ID token:", error);
+    return null;
+  }
+}
+
+function rowsToObjects(response, dimensionKey, metricKey) {
+  if (!response.rows) return [];
+  return response.rows.map((row) => ({
+    [dimensionKey]: row.dimensionValues[0].value,
+    [metricKey]: Number(row.metricValues[0].value),
+  }));
+}
+
+exports.getAnalytics = onRequest(async (req, res) => {
+  applyCors(req, res);
+
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+
+  if (!GA4_PROPERTY_ID) {
+    res.status(500).json({ error: "GA4_PROPERTY_ID is not configured." });
+    return;
+  }
+
+  const admin_ = await verifyAdmin(req);
+  if (!admin_) {
+    res.status(403).json({ error: "Forbidden." });
+    return;
+  }
+
+  const range = String(req.query.range || "monthly");
+  const startDate = RANGE_START_DATE[range];
+  if (!startDate) {
+    res.status(400).json({ error: `Unknown range "${range}".` });
+    return;
+  }
+
+  const dateRanges = [{ startDate, endDate: "today" }];
+  const property = `properties/${GA4_PROPERTY_ID}`;
+
+  try {
+    const [totalsReport, countryReport, pageReport] = await Promise.all([
+      analyticsDataClient.runReport({
+        property,
+        dateRanges,
+        metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }],
+      }),
+      analyticsDataClient.runReport({
+        property,
+        dateRanges,
+        dimensions: [{ name: "country" }],
+        metrics: [{ name: "activeUsers" }],
+        orderBys: [
+          { metric: { metricName: "activeUsers" }, desc: true },
+        ],
+        limit: 10,
+      }),
+      analyticsDataClient.runReport({
+        property,
+        dateRanges,
+        dimensions: [{ name: "pagePath" }],
+        metrics: [{ name: "screenPageViews" }],
+        orderBys: [
+          { metric: { metricName: "screenPageViews" }, desc: true },
+        ],
+        limit: 10,
+      }),
+    ]);
+
+    const totalsRow = totalsReport[0].rows?.[0];
+    const totalVisits = totalsRow ? Number(totalsRow.metricValues[0].value) : 0;
+    const totalPageViews = totalsRow ? Number(totalsRow.metricValues[1].value) : 0;
+
+    res.status(200).json({
+      range,
+      totalVisits,
+      totalPageViews,
+      byCountry: rowsToObjects(countryReport[0], "country", "visits"),
+      byPage: rowsToObjects(pageReport[0], "path", "views"),
+    });
+  } catch (error) {
+    console.error("Error querying GA4 Data API:", error);
+    res.status(500).json({ error: "Failed to fetch analytics." });
+  }
+});

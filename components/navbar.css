@@ -104,6 +104,29 @@ a{
   opacity: 0;
 }
 
+.nav__search-item {
+  display: flex;
+  align-items: center;
+  margin-right: 40px;
+}
+
+.nav-search__toggle {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  opacity: 0.9;
+}
+
+.nav-search__toggle:hover {
+  color: #FF7300;
+  opacity: 1;
+  transition: 0.3s;
+}
+
 
 /* Add responsive styles for smaller screens */
 @media (max-width: 768px) {
@@ -148,7 +171,7 @@ a{
   }
 
   .nav__item {
-    text-align: center; 
+    text-align: center;
     border-bottom: rgb(30, 28, 28);
     padding-bottom: 10px;
     border-bottom-style: solid;
@@ -157,6 +180,10 @@ a{
     padding-left: 0;
   }
 
+  .nav__search-item {
+    justify-content: center;
+    margin-right: 0;
+  }
 
 }
 

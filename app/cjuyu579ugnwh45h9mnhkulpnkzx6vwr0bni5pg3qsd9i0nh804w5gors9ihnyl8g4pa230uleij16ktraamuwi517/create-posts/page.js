@@ -141,6 +141,7 @@ export default function CreatePosts() {
                 content,
                 image: downloadURL,
                 timestamp: serverTimestamp(),
+                datePublished: serverTimestamp(),
             });
 
             alert('New article created successfully!');

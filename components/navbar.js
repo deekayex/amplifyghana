@@ -1,14 +1,19 @@
 "use client";
 import MenuIcon from "@mui/icons-material/Menu";
+import SearchIcon from "@mui/icons-material/Search";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./navbar.css";
 import Image from "next/image";
+import SearchModal from "./search/SearchModal";
 
 function Navbar() {
   const [activeSection, setActiveSection] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [searchAnchorLeft, setSearchAnchorLeft] = useState(0);
+  const searchButtonRef = useRef(null);
   const params = useParams();
 
   useEffect(() => {
@@ -45,6 +50,13 @@ function Navbar() {
     };
   }, [menuOpen]);
 
+  const openSearchModal = () => {
+    closeMenu();
+    const rect = searchButtonRef.current?.getBoundingClientRect();
+    if (rect) setSearchAnchorLeft(rect.left);
+    setSearchModalOpen(true);
+  };
+
   return (
     <nav className="nav">
       <div className="nav-small-menu">
@@ -72,6 +84,18 @@ function Navbar() {
       </div>
 
       <ul className={`nav__menu ${menuOpen ? "nav__active" : ""}`}>
+        <li className="nav__item nav__search-item">
+          <button
+            ref={searchButtonRef}
+            type="button"
+            className="nav-search__toggle"
+            aria-label="Search articles and playlists"
+            onClick={openSearchModal}
+          >
+            <SearchIcon style={{ fontSize: 28, transform: "scaleX(-1)" }} />
+          </button>
+        </li>
+
         <li className="nav__item">
           <Link
             href="/#news"
@@ -148,6 +172,12 @@ function Navbar() {
           </Link>
         </li>
       </ul>
+
+      <SearchModal
+        open={searchModalOpen}
+        onClose={() => setSearchModalOpen(false)}
+        anchorLeft={searchAnchorLeft}
+      />
     </nav>
   );
 }

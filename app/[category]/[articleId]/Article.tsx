@@ -11,6 +11,7 @@ interface Article {
   title: string;
   content: string;
   image: string;
+  datePublished?: string;
 }
 
 interface FeaturedAd {
@@ -157,6 +158,17 @@ export default function ArticleContent({
               />
             )}
           </div>
+
+          {article.datePublished && (
+            <p className="article-date">
+              Published on{" "}
+              {new Date(article.datePublished).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </p>
+          )}
 
           <div className="read-article">
             <ShareButton
