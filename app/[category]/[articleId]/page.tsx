@@ -13,6 +13,7 @@ type Article = {
   title: string;
   summary: string;
   image: string;
+  socialImage: string;
   author: string;
   datePublished: string;
   content: string;
@@ -28,6 +29,7 @@ function serializeArticle(data: any): Article {
     title: data.title || "",
     summary: data.summary || "",
     image: data.image || "",
+    socialImage: data.socialImage || "",
     author: data.author || "Amplify Ghana",
     datePublished: data.datePublished?.toDate
       ? data.datePublished.toDate().toISOString()
@@ -47,6 +49,16 @@ function stripHtml(html: string) {
   return html.replace(/<[^>]*>/g, "").trim();
 }
 
+// Long article titles get cut off (and look broken) on social cards, so
+// social-facing titles are trimmed at a word boundary; the on-page <h1> and
+// <title> always show the full, untruncated title.
+function truncateForSocial(title: string, maxLength = 65) {
+  if (title.length <= maxLength) return title;
+  const cut = title.slice(0, maxLength);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${cut.slice(0, lastSpace > 0 ? lastSpace : maxLength).trim()}…`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category, articleId } = await params;
   const article = await getArticle(category, articleId);
@@ -59,26 +71,34 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description =
     stripHtml(article.summary || article.content).slice(0, 200) ||
     "Read the latest from Amplify Ghana.";
-  const image = article.image || defaultShareImage;
+  const socialTitle = truncateForSocial(article.title);
+  const image = article.socialImage || article.image || defaultShareImage;
+  // Only the generated social image is guaranteed to be exactly 1200x630 —
+  // declaring the wrong dimensions is worse than omitting them.
+  const imageDimensions = article.socialImage
+    ? { width: 1200, height: 630 }
+    : {};
 
   return {
     title: `${article.title} | Amplify Ghana`,
     description,
     alternates: { canonical: articleUrl },
     openGraph: {
-      title: article.title,
+      siteName: "Amplify Ghana",
+      locale: "en_GH",
+      title: socialTitle,
       description,
       url: articleUrl,
       type: "article",
       publishedTime: article.datePublished,
       authors: [article.author],
-      images: [{ url: image }],
+      images: [{ url: image, alt: article.title, ...imageDimensions }],
     },
     twitter: {
       card: "summary_large_image",
-      title: article.title,
+      title: socialTitle,
       description,
-      images: [image],
+      images: [{ url: image, alt: article.title }],
     },
   };
 }
@@ -99,11 +119,36 @@ export default async function ArticlePage({ params }: Props) {
   const ads = !adsSnap.empty ? [adsSnap.docs[0].data()] : [];
 
   const articleUrl = `${baseUrl}/${category}/${articleId}`;
+  const image = article.socialImage || article.image || defaultShareImage;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: article.title,
+    description:
+      stripHtml(article.summary || article.content).slice(0, 200) ||
+      "Read the latest from Amplify Ghana.",
+    image: [image],
+    datePublished: article.datePublished,
+    dateModified: article.datePublished,
+    author: [{ "@type": "Person", name: article.author }],
+    publisher: {
+      "@type": "Organization",
+      name: "Amplify Ghana",
+      logo: { "@type": "ImageObject", url: `${baseUrl}/logo.png` },
+    },
+    mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
+  };
 
   return (
     <div className="article-page">
       <ScrollToTopOnMount />
       <div className="spacer" />
+      <script
+        type="application/ld+json"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
 
       {/* Pass data to client component */}
       <ClientArticle article={article} featuredAdElements={ads} />
