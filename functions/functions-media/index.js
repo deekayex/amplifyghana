@@ -133,11 +133,27 @@ exports.backfillSocialImages = onRequest(
       return;
     }
 
+    // Stream newline-delimited JSON progress events instead of a single
+    // response at the end - a full backfill can take minutes, and the
+    // client has no other way to show how far along it is.
+    res.status(200);
+    res.set("Content-Type", "application/x-ndjson");
+    const write = (event) => res.write(`${JSON.stringify(event)}\n`);
+
     const results = { processed: 0, skipped: 0, failed: [] };
 
     try {
-      for (const category of ARTICLE_CATEGORIES) {
-        const snap = await admin.firestore().collection(category).get();
+      const snapshots = await Promise.all(
+        ARTICLE_CATEGORIES.map(async (category) => ({
+          category,
+          snap: await admin.firestore().collection(category).get(),
+        }))
+      );
+      const total = snapshots.reduce((sum, { snap }) => sum + snap.size, 0);
+      write({ type: "start", total });
+
+      let done = 0;
+      for (const { category, snap } of snapshots) {
         for (const docSnap of snap.docs) {
           try {
             const outcome = await processArticle(category, docSnap.id);
@@ -150,20 +166,23 @@ exports.backfillSocialImages = onRequest(
             console.error(`Failed for ${category}/${docSnap.id}:`, error);
             results.failed.push({ category, id: docSnap.id, error: error.message });
           }
+          done += 1;
+          write({ type: "progress", done, total, category, id: docSnap.id });
         }
       }
 
-      res.status(200).json(results);
+      write({ type: "done", ...results });
     } catch (error) {
       // Unlike a per-article failure (caught above and recorded in
       // `results.failed`), this is an error outside that loop (e.g. the
       // collection read itself) - without this, it would otherwise crash
-      // past any response being sent at all.
+      // past any response being sent at all. The status is already 200
+      // by this point (streaming started), so the error has to travel as
+      // an event rather than a status code.
       console.error("Error running social image backfill:", error);
-      res.status(500).json({
-        error: `Backfill failed: ${error.message || error}`,
-        partial: results,
-      });
+      write({ type: "error", error: error.message || String(error), partial: results });
+    } finally {
+      res.end();
     }
   }
 );
