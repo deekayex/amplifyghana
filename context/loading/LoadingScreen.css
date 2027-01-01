@@ -38,11 +38,11 @@
  opacity: 1;
  background-color: hsla(32, 52%, 95%, 0.707);
  position: absolute;
- bottom: 2px; 
+ bottom: 2px;
 }
 
 .editor-skeleton-text-header{
-  width: 80vw;
+  width: 80%;
   margin-left: 5%;
   border-radius: 10px;
   height: 35%;
@@ -63,8 +63,8 @@
 }
 
 .editor-skeleton-text-body, .editor-skeleton-text-body2, .editor-skeleton-text-body3, .playlist-skeleton-text-header, .playlist-skeleton-text-body{
-  width: 85vw;
-  margin-left: 5vw;
+  width: 85%;
+  margin-left: 5%;
   border-radius: 10px;
   height: 10%;
   margin-top: 2%;
@@ -75,7 +75,7 @@
 }
 
 .editor-skeleton-text-body3{
-  width: 70vw;
+  width: 70%;
 }
 
 .playlist-skeleton-text-header, .playlist-skeleton-text-body{
