@@ -11,10 +11,14 @@ const analyticsDataClient = new BetaAnalyticsDataClient();
 // functions/functions-admin/.env file as GA4_PROPERTY_ID=123456789.
 const GA4_PROPERTY_ID = process.env.GA4_PROPERTY_ID;
 
-const ALLOWED_ORIGINS = new Set([
-  "https://amplify-gh-admin.web.app",
-  "http://localhost:3000",
-]);
+const ALLOWED_ORIGIN = "https://amplify-gh-admin.web.app";
+// `next dev` falls back to 3001, 3002, etc. when 3000 is taken, so allow any
+// localhost port rather than hardcoding one.
+const LOCALHOST_ORIGIN_RE = /^http:\/\/localhost:\d+$/;
+
+function isAllowedOrigin(origin) {
+  return origin === ALLOWED_ORIGIN || LOCALHOST_ORIGIN_RE.test(origin || "");
+}
 
 const RANGE_START_DATE = {
   daily: "today",
@@ -26,7 +30,7 @@ const RANGE_START_DATE = {
 
 function applyCors(req, res) {
   const origin = req.headers.origin;
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
+  if (isAllowedOrigin(origin)) {
     res.set("Access-Control-Allow-Origin", origin);
   }
   res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
