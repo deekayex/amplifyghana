@@ -17,10 +17,24 @@ interface LayoutProps {
 
 export default async function ArticleLayout({ children }: LayoutProps) {
   const userAgent = (await headers()).get("user-agent") || "";
+  const isBot = HTML_LIMITED_BOT_UA_RE.test(userAgent);
+  // TEMPORARY - remove once we've confirmed headers() resolves the real
+  // request UA in production under Firebase App Hosting's adapter.
+  const debug = <div data-debug-ua={userAgent} data-debug-bot={String(isBot)} style={{ display: "none" }} />;
 
-  if (HTML_LIMITED_BOT_UA_RE.test(userAgent)) {
-    return <>{children}</>;
+  if (isBot) {
+    return (
+      <>
+        {debug}
+        {children}
+      </>
+    );
   }
 
-  return <Suspense fallback={<ArticleLoadingFallback />}>{children}</Suspense>;
+  return (
+    <>
+      {debug}
+      <Suspense fallback={<ArticleLoadingFallback />}>{children}</Suspense>
+    </>
+  );
 }
