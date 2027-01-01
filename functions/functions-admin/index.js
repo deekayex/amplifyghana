@@ -65,6 +65,9 @@ function applyCors(req, res) {
   }
   res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
   res.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+  // Analytics should always reflect the latest GA4 data, never a cached
+  // response from the browser or an intermediate proxy.
+  res.set("Cache-Control", "no-store");
 }
 
 async function verifyAdmin(req) {
