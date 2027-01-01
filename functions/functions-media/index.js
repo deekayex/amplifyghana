@@ -115,7 +115,11 @@ exports.generateSocialImage = onRequest(
 );
 
 exports.backfillSocialImages = onRequest(
-  { timeoutSeconds: 540, memory: "512MiB" },
+  // Gen 2's max (3600s) rather than the old Gen 1 cap (540s) - processing
+  // every article's image sequentially can run long, and a bare timeout
+  // kills the connection mid-response with no body, which the browser
+  // reports as a generic "Failed to fetch" instead of a readable error.
+  { timeoutSeconds: 3600, memory: "512MiB" },
   async (req, res) => {
     applyCors(req, res);
     if (req.method === "OPTIONS") {
@@ -131,23 +135,35 @@ exports.backfillSocialImages = onRequest(
 
     const results = { processed: 0, skipped: 0, failed: [] };
 
-    for (const category of ARTICLE_CATEGORIES) {
-      const snap = await admin.firestore().collection(category).get();
-      for (const docSnap of snap.docs) {
-        try {
-          const outcome = await processArticle(category, docSnap.id);
-          if (outcome.skipped) {
-            results.skipped += 1;
-          } else {
-            results.processed += 1;
+    try {
+      for (const category of ARTICLE_CATEGORIES) {
+        const snap = await admin.firestore().collection(category).get();
+        for (const docSnap of snap.docs) {
+          try {
+            const outcome = await processArticle(category, docSnap.id);
+            if (outcome.skipped) {
+              results.skipped += 1;
+            } else {
+              results.processed += 1;
+            }
+          } catch (error) {
+            console.error(`Failed for ${category}/${docSnap.id}:`, error);
+            results.failed.push({ category, id: docSnap.id, error: error.message });
           }
-        } catch (error) {
-          console.error(`Failed for ${category}/${docSnap.id}:`, error);
-          results.failed.push({ category, id: docSnap.id, error: error.message });
         }
       }
-    }
 
-    res.status(200).json(results);
+      res.status(200).json(results);
+    } catch (error) {
+      // Unlike a per-article failure (caught above and recorded in
+      // `results.failed`), this is an error outside that loop (e.g. the
+      // collection read itself) - without this, it would otherwise crash
+      // past any response being sent at all.
+      console.error("Error running social image backfill:", error);
+      res.status(500).json({
+        error: `Backfill failed: ${error.message || error}`,
+        partial: results,
+      });
+    }
   }
 );
