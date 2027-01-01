@@ -28,6 +28,33 @@ const RANGE_START_DATE = {
   alltime: "2015-01-01",
 };
 
+// Hourly buckets for "today" (~24 points); daily buckets for week/month
+// (<=31 points); monthly buckets for year/all-time so a 10-year range
+// doesn't chart thousands of individual days.
+const TIME_SERIES_DIMENSION = {
+  daily: "dateHour",
+  weekly: "date",
+  monthly: "date",
+  yearly: "yearMonth",
+  alltime: "yearMonth",
+};
+
+const MONTH_NAMES = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+function formatTimeLabel(dimension, value) {
+  if (dimension === "dateHour") {
+    return `${value.slice(8, 10)}:00`;
+  }
+  if (dimension === "yearMonth") {
+    return `${MONTH_NAMES[Number(value.slice(4, 6)) - 1]} ${value.slice(0, 4)}`;
+  }
+  // "date": YYYYMMDD
+  return `${MONTH_NAMES[Number(value.slice(4, 6)) - 1]} ${Number(value.slice(6, 8))}`;
+}
+
 function applyCors(req, res) {
   const origin = req.headers.origin;
   if (isAllowedOrigin(origin)) {
@@ -87,39 +114,64 @@ exports.getAnalytics = onRequest(async (req, res) => {
 
   const dateRanges = [{ startDate, endDate: "today" }];
   const property = `properties/${GA4_PROPERTY_ID}`;
+  const timeDimension = TIME_SERIES_DIMENSION[range];
 
   try {
-    const [totalsReport, countryReport, pageReport] = await Promise.all([
-      analyticsDataClient.runReport({
-        property,
-        dateRanges,
-        metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }],
-      }),
-      analyticsDataClient.runReport({
-        property,
-        dateRanges,
-        dimensions: [{ name: "country" }],
-        metrics: [{ name: "activeUsers" }],
-        orderBys: [
-          { metric: { metricName: "activeUsers" }, desc: true },
-        ],
-        limit: 10,
-      }),
-      analyticsDataClient.runReport({
-        property,
-        dateRanges,
-        dimensions: [{ name: "pagePath" }],
-        metrics: [{ name: "screenPageViews" }],
-        orderBys: [
-          { metric: { metricName: "screenPageViews" }, desc: true },
-        ],
-        limit: 10,
-      }),
-    ]);
+    const [totalsReport, countryReport, pageReport, timeSeriesReport, channelReport] =
+      await Promise.all([
+        analyticsDataClient.runReport({
+          property,
+          dateRanges,
+          metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }],
+        }),
+        analyticsDataClient.runReport({
+          property,
+          dateRanges,
+          dimensions: [{ name: "country" }],
+          metrics: [{ name: "activeUsers" }],
+          orderBys: [
+            { metric: { metricName: "activeUsers" }, desc: true },
+          ],
+          limit: 10,
+        }),
+        analyticsDataClient.runReport({
+          property,
+          dateRanges,
+          dimensions: [{ name: "pagePath" }],
+          metrics: [{ name: "screenPageViews" }],
+          orderBys: [
+            { metric: { metricName: "screenPageViews" }, desc: true },
+          ],
+          limit: 10,
+        }),
+        analyticsDataClient.runReport({
+          property,
+          dateRanges,
+          dimensions: [{ name: timeDimension }],
+          metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }],
+          orderBys: [{ dimension: { dimensionName: timeDimension } }],
+        }),
+        analyticsDataClient.runReport({
+          property,
+          dateRanges,
+          dimensions: [{ name: "sessionDefaultChannelGroup" }],
+          metrics: [{ name: "activeUsers" }],
+          orderBys: [
+            { metric: { metricName: "activeUsers" }, desc: true },
+          ],
+          limit: 8,
+        }),
+      ]);
 
     const totalsRow = totalsReport[0].rows?.[0];
     const totalVisits = totalsRow ? Number(totalsRow.metricValues[0].value) : 0;
     const totalPageViews = totalsRow ? Number(totalsRow.metricValues[1].value) : 0;
+
+    const timeSeries = (timeSeriesReport[0].rows || []).map((row) => ({
+      label: formatTimeLabel(timeDimension, row.dimensionValues[0].value),
+      visits: Number(row.metricValues[0].value),
+      pageViews: Number(row.metricValues[1].value),
+    }));
 
     res.status(200).json({
       range,
@@ -127,6 +179,8 @@ exports.getAnalytics = onRequest(async (req, res) => {
       totalPageViews,
       byCountry: rowsToObjects(countryReport[0], "country", "visits"),
       byPage: rowsToObjects(pageReport[0], "path", "views"),
+      timeSeries,
+      trafficSources: rowsToObjects(channelReport[0], "channel", "visits"),
     });
   } catch (error) {
     console.error("Error querying GA4 Data API:", error);
