@@ -42,7 +42,10 @@ async function verifyAdmin(req) {
 }
 
 async function buildSocialImage(category, articleId, imageUrl) {
-  const response = await fetch(imageUrl);
+  // A stuck/slow source image would otherwise hang this step indefinitely,
+  // which during a backfill risks stalling the streamed response long
+  // enough for an idle connection to be dropped upstream.
+  const response = await fetch(imageUrl, { signal: AbortSignal.timeout(20000) });
   if (!response.ok) {
     throw new Error(`Failed to download source image (${response.status})`);
   }
@@ -167,7 +170,19 @@ exports.backfillSocialImages = onRequest(
             results.failed.push({ category, id: docSnap.id, error: error.message });
           }
           done += 1;
-          write({ type: "progress", done, total, category, id: docSnap.id });
+          // Cumulative counts ride along on every progress event (not just
+          // the final "done") so the client can still report an accurate
+          // summary if the connection is cut before "done" is ever sent.
+          write({
+            type: "progress",
+            done,
+            total,
+            category,
+            id: docSnap.id,
+            processed: results.processed,
+            skipped: results.skipped,
+            failedCount: results.failed.length,
+          });
         }
       }
 
