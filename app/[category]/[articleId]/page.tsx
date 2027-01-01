@@ -31,8 +31,13 @@ function serializeArticle(data: any): Article {
     image: data.image || "",
     socialImage: data.socialImage || "",
     author: data.author || "Amplify Ghana",
+    // Older articles only ever got a `timestamp` field; `datePublished` was
+    // added later and isn't backfilled, so fall back rather than defaulting
+    // to "now" (matches the fallback already used in SearchModal.js).
     datePublished: data.datePublished?.toDate
       ? data.datePublished.toDate().toISOString()
+      : data.timestamp?.toDate
+      ? data.timestamp.toDate().toISOString()
       : new Date().toISOString(),
     content: data.content || "",
   };
