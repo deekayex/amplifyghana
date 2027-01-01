@@ -25,7 +25,10 @@ const RANGE_START_DATE = {
   weekly: "7daysAgo",
   monthly: "30daysAgo",
   yearly: "365daysAgo",
-  alltime: "2015-01-01",
+  // The GA4 Data API rejects any startDate before 2015-08-14 with a 400 -
+  // this is deliberately a few days after that so rounding/timezone can't
+  // push it back over the line.
+  alltime: "2015-08-20",
 };
 
 // Hourly buckets for "today" (~24 points); daily buckets for week/month
@@ -184,6 +187,8 @@ exports.getAnalytics = onRequest(async (req, res) => {
     });
   } catch (error) {
     console.error("Error querying GA4 Data API:", error);
-    res.status(500).json({ error: "Failed to fetch analytics." });
+    res
+      .status(500)
+      .json({ error: `Failed to fetch analytics: ${error.message || error}` });
   }
 });
