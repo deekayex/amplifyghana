@@ -15,26 +15,25 @@ function serializeFirebaseDocument(doc) {
   // Assuming doc is a document fetched from Firestore
   const data = doc.data();
 
-  // Serialize the Timestamp field
-  const serializedTimestamp = data.timestamp
-    ? {
-        seconds: data.timestamp.seconds,
-        nanoseconds: data.timestamp.nanoseconds,
-        // Optionally convert to ISO string or milliseconds for easier handling on the client side
-        // ISO string example:
-        isoString: data.timestamp.toDate().toISOString(),
-        // Milliseconds example:
-        milliseconds: data.timestamp.toMillis(),
-      }
-    : null;
+  // Firestore Timestamp objects have a `toJSON` method, which React's
+  // Server->Client serialization rejects. Convert every Timestamp field
+  // (not just `timestamp` - e.g. `datePublished`) to a plain ISO string.
+  const serialized: any = {};
+  for (const [key, value] of Object.entries(data) as [string, any][]) {
+    serialized[key] = value?.toDate ? value.toDate().toISOString() : value;
+  }
 
-  // Return a new object with all data serialized
-  return {
-    ...data,
-    // Replace the original timestamp with the serialized version
-    timestamp: serializedTimestamp,
-    // Ensure any other complex types are also serialized
-  };
+  // Preserve the original richer shape consumers may rely on for `timestamp`.
+  if (data.timestamp?.toDate) {
+    serialized.timestamp = {
+      seconds: data.timestamp.seconds,
+      nanoseconds: data.timestamp.nanoseconds,
+      isoString: data.timestamp.toDate().toISOString(),
+      milliseconds: data.timestamp.toMillis(),
+    };
+  }
+
+  return serialized;
 }
 export const revalidate = 60;
 
