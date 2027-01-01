@@ -27,7 +27,6 @@ export default async function page() {
 
     return (
         <Playlists
-            isPlayListManager={false}
             playlists={JSON.parse(JSON.stringify(playlists))}
         />)
 }

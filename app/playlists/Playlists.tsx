@@ -2,13 +2,10 @@
 
 import {
   collection,
-  deleteDoc,
-  doc, setDoc,
   getDocs,
   orderBy,
   query,
 } from "@firebase/firestore";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
 import ScrollToTopOnMount from "../../components/ScrollToTop";
 import { database } from "../../firebase/firebase";
@@ -18,22 +15,11 @@ import LoadingPlaylists from "@/context/loading/PlayListLoad/LoadingPlaylists";
 
 const PLAYLIST_BUTTON_TEXT = "LISTEN";
 
-const Playlists = ({ isPlayListManager }) => {
-  const [user, setUser] = useState(null);
-    const [, setHighlightedPlaylistId] = useState([]);
+const Playlists = () => {
   const [playlists, setPlaylists] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [expandedPlaylistIds, setExpandedPlaylistIds] = useState([]);
   const [textLimit, setTextLimit] = useState(700);
-
-  // ✅ Fix: Ensure authentication state is handled properly
-  useEffect(() => {
-    const auth = getAuth();
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-    });
-    return () => unsubscribe();
-  }, []);
 
   // ✅ Fix: Ensure loading only stops after data is fully fetched
   useEffect(() => {
@@ -94,27 +80,6 @@ const Playlists = ({ isPlayListManager }) => {
     );
   };
 
-  // Handle delete playlist
-  const handleDeletePlaylist = async (id) => {
-    await deleteDoc(doc(database, "playlists", id));
-    setPlaylists((prevPlaylists) =>
-      prevPlaylists.filter((playlist) => playlist.id !== id)
-    );
-  };
-
-  const handleSetHighlight = async (id) => {
-         try {
-           await setDoc(doc(database, "highlighted", "highlightedPlaylist"), {
-             id,
-           });
-     
-           setHighlightedPlaylistId(id);
-           alert("Playlist set as highlight successfully!");
-         } catch (error) {
-           console.error("Error setting highlight:", error);
-         }
-       };
-
   return (
     <div className="playlist-page">
       <ScrollToTopOnMount />
@@ -131,31 +96,6 @@ const Playlists = ({ isPlayListManager }) => {
           <div className="playlist-container">
             {playlists.map((playlist) => (
               <div className="playlist_component" key={playlist.id}>
-                <div className="admin-options">
-                  {isPlayListManager && user && (
-                    <button
-                      className="delete-button"
-                      onClick={(e) => {
-                      e.preventDefault(); // stop Link navigation
-                      e.stopPropagation();
-                      handleDeletePlaylist(playlist.id)}}
-                    >
-                      Delete
-                    </button>
-                  )}
-
-                  {isPlayListManager && user && (
-                    <button
-                      className="delete-button"
-                      onClick={(e) => {
-                      e.preventDefault(); // stop Link navigation
-                      e.stopPropagation();
-                      handleSetHighlight(playlist.id)}}
-                    >
-                      Set Highlighted Playlist
-                    </button>
-                  )}
-                </div>
                   <div className="playlist_image">
                   <a
                     href={playlist.link}

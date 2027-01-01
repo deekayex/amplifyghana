@@ -1,25 +1,19 @@
 "use client";
 // import newspaper from "/public/newspaper-folded.png";
-import { collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, startAfter, updateDoc } from "@firebase/firestore";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
+import { collection, getCountFromServer, getDocs, limit, orderBy, query, startAfter } from "@firebase/firestore";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { database } from "../../firebase/firebase";
 
-function EditorsPicks({ isAllArticlesPage, totalPagesCount }) {
+function EditorsPicks({ totalPagesCount }) {
   const [editorsArticles, setEditorsArticles] = useState([]);
-  const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [, setHighlightedArticleId] = useState(null);
-  const [centeredStates, setCenteredStates] = useState({});
   const [lastVisible, setLastVisible] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(totalPagesCount || 1);
   const [fetchedPages, setFetchedPages] = useState(new Set());
   const [fetchError, setFetchError] = useState(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [loadedImageIds, setLoadedImageIds] = useState(new Set());
   const articlesPerPage = 6;
 
@@ -98,17 +92,7 @@ function EditorsPicks({ isAllArticlesPage, totalPagesCount }) {
    }, [fetchArticles]);
  
    useEffect(() => {
-     const auth = getAuth();
-     const unsubscribe = onAuthStateChanged(auth, (user) => {
-       setUser(user);
-     });
- 
-     // Fetch articles for the current page
      fetchArticles(currentPage);
- 
-     return () => {
-       unsubscribe();
-     };
    }, [currentPage, fetchArticles]);
 
    // Once a page lands, silently prefetch the next one in the background
@@ -134,76 +118,7 @@ function EditorsPicks({ isAllArticlesPage, totalPagesCount }) {
    const handlePrevPage = () => {
      setCurrentPage((prevPage) => Math.max(prevPage - 1, 1));
    };
-   
-  const handleDeleteArticles = async (id) => {
-    if (!isAllArticlesPage) {
-      alert("You are not allowed to delete any article here");
-      return;
-    }
 
-    try {
-      setIsDeleting(true);
-      const newsDoc = doc(database, "editors-picks", id);
-      await deleteDoc(newsDoc);
-
-      setEditorsArticles((prev) => prev.filter((a) => a.id !== id));
-      setConfirmDeleteId(null);
-    } catch (err) {
-      alert("Delete failed. Try again.");
-      console.error(err);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-   
-  const handleToggleClick = async (articleId) => {
-       try {
-         const articleDocRef = doc(database, "centeredStates", articleId);
-         const articleDoc = await getDoc(articleDocRef);
-         if (articleDoc.exists()) {
-           const currentCenteredState = articleDoc.data().centeredState;
-           const newCenteredState = !currentCenteredState;
-           await updateDoc(articleDocRef, {
-             centeredState: newCenteredState,
-           });
-         } else {
-           await setDoc(articleDocRef, {
-             centeredState: true,
-           });
-         }
-         const updatedCenteredStates = await fetchCenteredStates();
-         setCenteredStates(updatedCenteredStates);
-       } catch (error) {
-         console.error("Error toggling centered state:", error);
-       }
-     };
-   
-     const handleSetHighlight = async (articleId) => {
-       try {
-         await setDoc(doc(database, "highlighted", "highlightedEditors"), {
-           articleId,
-         });
-   
-         setHighlightedArticleId(articleId);
-         alert("Article set as highlight successfully!");
-       } catch (error) {
-         console.error("Error setting highlight:", error);
-       }
-     };
-   
-     const fetchCenteredStates = async () => {
-       const centeredStatesCollection = collection(database, "centeredStates");
-       const centeredStatesSnapshot = await getDocs(centeredStatesCollection);
-   
-       const centeredStates = {};
-       centeredStatesSnapshot.forEach((doc) => {
-         centeredStates[doc.id] = doc.data().centeredState;
-       });
-   
-       return centeredStates;
-     };
-   
      const totalArticles = editorsArticles.length;
      const startIndex = (currentPage - 1) * articlesPerPage;
      const endIndex = Math.min(startIndex + articlesPerPage, totalArticles);
@@ -246,19 +161,11 @@ function EditorsPicks({ isAllArticlesPage, totalPagesCount }) {
           currentArticles.map((article, rowIndex) => (
             <div key={rowIndex} className="news-row">
               <Link
-                href={
-                  user && isAllArticlesPage && !article.isHighlight
-                    ? "#"
-                    : `editors-picks/${article.id}`
-                }
+                href={`editors-picks/${article.id}`}
                 key={rowIndex}
                 prefetch
               >
-                <div
-                  className={`content-card ${
-                    centeredStates[article.id] ? "centered" : ""
-                  } `}
-                >
+                <div className="content-card">
                   {article.image && (
                     <img
                       src={article.image}
@@ -271,36 +178,6 @@ function EditorsPicks({ isAllArticlesPage, totalPagesCount }) {
                       onError={() => markImageLoaded(article.id)}
                     />
                   )}
-                  <div className="card-manager">
-                    {user && isAllArticlesPage && (
-                      <button
-                        onClick={(e) => {
-                        e.preventDefault(); // stop Link navigation
-                        e.stopPropagation();
-                        setConfirmDeleteId(article.id);}}
-                      >
-                        Delete
-                      </button>
-                    )}
-                    {user && isAllArticlesPage && !article.isHighlight && (
-                      <button onClick={(e) => {
-                        e.preventDefault(); // stop Link navigation
-                        e.stopPropagation();
-                        handleToggleClick(article.id)}}>
-                        Change Center
-                      </button>
-                    )}
-                    {user && isAllArticlesPage && !article.isHighlight && (
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault(); // stop Link navigation
-                          e.stopPropagation();
-                          handleSetHighlight(article.id)}}
-                      >
-                        Set as Editors Highlight
-                      </button>
-                    )}
-                  </div>
                   <div className="content-text">
                     <h2 className="content-text-header">{article.title}</h2>
                     <p className="content-text-body">{article.summary}</p>
@@ -331,29 +208,6 @@ function EditorsPicks({ isAllArticlesPage, totalPagesCount }) {
         Next
       </button>
     </div>
-
-    {confirmDeleteId && (
-  <div className="delete-modal-backdrop">
-    <div className="delete-modal">
-      <h3>Delete Article?</h3>
-      <p>This action cannot be undone.</p>
-
-      <div className="delete-modal-actions">
-        <button onClick={() => setConfirmDeleteId(null)}>Cancel</button>
-
-        <button
-          className="danger"
-          disabled={isDeleting}
-          onClick={() => handleDeleteArticles(confirmDeleteId)}
-        >
-          {isDeleting ? "Deleting..." : "Delete"}
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-
-
     </>
   );
 }

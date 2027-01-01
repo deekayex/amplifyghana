@@ -34,7 +34,6 @@ export default async function PlaylistLayout({ children }) {
   return (
     <section>
       <Playlists
-        isPlayListManager={false}
         // playlists={JSON.parse(JSON.stringify(playlists))}
       />
     </section>
