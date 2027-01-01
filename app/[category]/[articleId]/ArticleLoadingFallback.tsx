@@ -1,5 +1,5 @@
 import LoadingScreen from "@/context/loading/LoadingScreen";
 
-export default function Loading() {
+export default function ArticleLoadingFallback() {
   return <LoadingScreen />;
 }
