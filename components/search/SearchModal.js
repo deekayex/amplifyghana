@@ -28,7 +28,7 @@ function formatDate(date) {
   });
 }
 
-export default function SearchModal({ open, onClose, anchorLeft = 0 }) {
+export default function SearchModal({ open, onClose }) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState(null); // null = not loaded yet
   const [loading, setLoading] = useState(false);
@@ -140,7 +140,6 @@ export default function SearchModal({ open, onClose, anchorLeft = 0 }) {
     <div className="search-modal-backdrop" onClick={onClose}>
       <div
         className="search-modal"
-        style={{ left: anchorLeft }}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="search-modal-top">
