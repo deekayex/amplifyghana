@@ -155,8 +155,10 @@ a{
     display: flex;
     flex-direction: column;
     position: absolute;
-    top: 8vh; 
+    top: 8vh;
+    left: auto;
     right: 0;
+    transform: none;
     background-color: rgba(24, 21, 18, 0.997);
     width: 75%;
     height: 80vh;

@@ -83,7 +83,10 @@
 
 @media screen and (max-width: 600px){
 
-  
+  .footer-policy-link{
+    font-size: 2vw;
+    margin-top: 2vh;
+  }
   .footer-links{
     /* background-color: aliceblue; */
     width: 80%;
@@ -91,7 +94,7 @@
   }
 
   .copyright{
-    font-size: 1.5vh;
+    font-size: 2.5vw;
   }
 
   .footer-link{
