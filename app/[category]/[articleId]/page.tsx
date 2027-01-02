@@ -7,7 +7,6 @@ import ScrollToTopOnMount from "@/components/ScrollToTop";
 
 type Props = {
   params: Promise<{ category: string; articleId: string }>; // async params
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 type Article = {
@@ -109,10 +108,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ArticlePage({ params, searchParams }: Props) {
+export default async function ArticlePage({ params }: Props) {
   const { category, articleId } = await params; // unwrap async params
-  const sp = await searchParams;
-  const debugMwUa = sp.__debug_mw_ua;
 
   // Fetch article (cached, shared with generateMetadata) and ads in parallel
   const [article, adsSnap] = await Promise.all([
@@ -150,7 +147,6 @@ export default async function ArticlePage({ params, searchParams }: Props) {
 
   return (
     <div className="article-page">
-      <div data-debug-mw-ua={debugMwUa ?? "<missing>"} style={{ display: "none" }} />
       <ScrollToTopOnMount />
       <div className="spacer" />
       <script
