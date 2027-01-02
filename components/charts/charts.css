@@ -1,0 +1,168 @@
+:root {
+  /* Validated categorical palette (dark-surface steps) - see dataviz skill palette.md */
+  --chart-series-1: #338ced; /* blue */
+  --chart-series-2: #e76624; /* orange */
+  --chart-grid: #303030;
+  --chart-axis-text: #9c9c9c;
+}
+
+.chart-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.chart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.chart-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.trend-chart-svg-wrap {
+  position: relative;
+}
+
+.trend-chart-svg {
+  width: 100%;
+  height: 220px;
+  display: block;
+  touch-action: none;
+}
+
+.chart-gridline {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.chart-axis-label {
+  fill: var(--chart-axis-text);
+  font-size: 11px;
+}
+
+.chart-crosshair {
+  stroke: var(--chart-axis-text);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  z-index: 5;
+}
+
+.chart-tooltip-label {
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-tooltip-value {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.chart-tooltip-name {
+  color: var(--text-muted);
+}
+
+.chart-tooltip-definition {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: normal;
+  max-width: 220px;
+}
+
+.ranked-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ranked-bar-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 110px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  outline: none;
+}
+
+.ranked-bar-name {
+  font-size: 0.82rem;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranked-bar-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ranked-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--chart-series-1);
+}
+
+.ranked-bar-value {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranked-bar-tooltip {
+  left: 110px;
+  top: -8px;
+}
+
+@media screen and (max-width: 600px) {
+  .ranked-bar-row {
+    grid-template-columns: 80px 1fr 48px;
+  }
+
+  .ranked-bar-name {
+    font-size: 0.75rem;
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "amplify-ghana"
+  },
+  "targets": {
+    "amplify-ghana": {
+      "hosting": {
+        "admin": [
+          "amplify-gh-admin"
+        ]
+      }
+    }
+  }
+}

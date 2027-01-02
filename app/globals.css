@@ -1,0 +1,45 @@
+:root {
+  --sidebar-bg: #000000;
+  --sidebar-fg: rgba(255, 255, 255, 0.7);
+  --sidebar-fg-active: #ffffff;
+  --accent: #ff7300;
+  --bg: #000000;
+  --surface: #121212;
+  --border: var(--accent);
+  --text: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.6);
+  --danger: #ffffff;
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+}
